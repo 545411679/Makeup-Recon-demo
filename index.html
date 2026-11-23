@@ -1057,7 +1057,7 @@ footer a:hover { color: var(--accent); }
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     mount.appendChild(renderer.domElement);
     if (fb) fb.style.display = 'none';
 
@@ -1126,13 +1126,36 @@ footer a:hover { color: var(--accent); }
     }
     resize();
     new ResizeObserver(resize).observe(mount);
-    renderer.setAnimationLoop(function () { controls.update(); renderer.render(scene, camera); });
+    let viewerVisible = true;
+    if (typeof IntersectionObserver !== 'undefined') {
+      const vio = new IntersectionObserver(function (es) {
+        viewerVisible = es.some(function (e) { return e.isIntersecting; });
+      }, { threshold: 0 });
+      vio.observe(mount);
+    }
+    renderer.setAnimationLoop(function () {
+      if (!viewerVisible) return;
+      controls.update();
+      renderer.render(scene, camera);
+    });
   }
 
-  SUBJECTS.forEach(initViewer);
+  function initViewers() { SUBJECTS.forEach(initViewer); }
+  const twinGrid = document.querySelector('.twin-grid');
+  if (twinGrid && typeof IntersectionObserver !== 'undefined') {
+    const io = new IntersectionObserver(function (entries) {
+      if (entries.some(function (e) { return e.isIntersecting; })) {
+        io.disconnect();
+        initViewers();
+      }
+    }, { rootMargin: '200px 0px' });
+    io.observe(twinGrid);
+  } else {
+    initViewers();
+  }
 })();
 
-(function () {
+function initTwinStage() {
   const SAMPLES = ['154_1', '157_6', '157_15', '157_16', '157_24', '189_1', '189_2', '189_4', '189_5'];
   const FACE = 'hq_trials/fullface_joint_core_v1/faces/';
   const mount = document.getElementById('viewer-playing');
@@ -1147,7 +1170,7 @@ footer a:hover { color: var(--accent); }
   const FRUSTUM = 0.55;
   function makeRenderer(parentMount) {
     const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     parentMount.appendChild(r.domElement);
     const f = parentMount.querySelector('.viewer-fallback');
     if (f) f.style.display = 'none';
@@ -1646,7 +1669,7 @@ footer a:hover { color: var(--accent); }
     b.className = 'thumb-btn' + (s === '157_15' ? ' active' : '');
     b.title = s;
     const img = document.createElement('img');
-    img.src = FACE + s + '/B.png';
+    img.src = FACE + s + '/B_thumb.png';
     img.alt = s;
     b.appendChild(img);
     b.addEventListener('click', function () { selectHead(s); });
@@ -1661,7 +1684,7 @@ footer a:hover { color: var(--accent); }
     b.className = 'thumb-btn' + (s === '157_15' ? ' active' : '');
     b.title = s;
     const img = document.createElement('img');
-    img.src = FACE + s + '/joint.png';
+    img.src = FACE + s + '/joint_thumb.png';
     img.alt = s;
     b.appendChild(img);
     b.addEventListener('click', function () {
@@ -1877,7 +1900,18 @@ footer a:hover { color: var(--accent); }
   new ResizeObserver(resize).observe(mount);
   new ResizeObserver(resize).observe(fixedMount);
   new ResizeObserver(resize).observe(paletteMount);
+  let stageVisible = true;
+  {
+    const stage = document.querySelector('.twin-stage');
+    if (stage && typeof IntersectionObserver !== 'undefined') {
+      const vio = new IntersectionObserver(function (es) {
+        stageVisible = es.some(function (e) { return e.isIntersecting; });
+      }, { threshold: 0 });
+      vio.observe(stage);
+    }
+  }
   renderer.setAnimationLoop(function () {
+    if (!stageVisible) return;
     if (revealPlaying) {
       const p = Math.min((performance.now() - revealStart) / 1000 / (REVEAL_DURATION / speed), 1);
       setProgress(p);
@@ -1904,6 +1938,22 @@ footer a:hover { color: var(--accent); }
 
   // Warm the default (head 157_15, look 157_15) pair so the face shows makeup at once.
   ensurePair('157_15', '157_15');
+}
+
+// Lazy-init section ④: build the 3D twin stage only when scrolled near it.
+(function () {
+  const stage = document.querySelector('.twin-stage');
+  if (stage && typeof IntersectionObserver !== 'undefined') {
+    const io = new IntersectionObserver(function (entries) {
+      if (entries.some(function (e) { return e.isIntersecting; })) {
+        io.disconnect();
+        initTwinStage();
+      }
+    }, { rootMargin: '300px 0px' });
+    io.observe(stage);
+  } else {
+    initTwinStage();
+  }
 })();
 </script>
 
@@ -1948,7 +1998,7 @@ function attachCompareSlider(resultEl) {
 function initTransferPicker(prefix, onSelect) {
   const SAMPLES = ['157_6', '157_24', '154_1', '157_15', '157_16', '189_1', '189_2', '189_4', '189_5'];
   const FACE = 'hq_trials/fullface_joint_core_v1/faces/';
-  const TRANS = 'hq_trials/brush_transfer_9x9/';
+  const TRANS = 'hq_trials/brush_transfer_9x9_web/';
   const foundationRow = document.getElementById(prefix + 'foundation-row');
   const makeupRow = document.getElementById(prefix + 'makeup-row');
   if (!foundationRow || !makeupRow) return null;
@@ -1986,7 +2036,7 @@ function initTransferPicker(prefix, onSelect) {
       b.dataset.sample = s;
       b.title = s;
       const img = document.createElement('img');
-      img.src = FACE + s + '/' + (kind === 'foundation' ? 'B.png' : 'joint.png');
+      img.src = FACE + s + '/' + (kind === 'foundation' ? 'B_thumb.png' : 'joint_thumb.png');
       img.alt = s;
       b.appendChild(img);
       b.addEventListener('click', function () {
@@ -1995,7 +2045,7 @@ function initTransferPicker(prefix, onSelect) {
       });
       if (kind === 'makeup') {
         b.addEventListener('mouseenter', function (e) {
-          previewImg.src = FACE + s + '/joint.png';
+          previewImg.src = FACE + s + '/joint_web.png';
           preview.classList.add('show');
           movePreview(e);
         });
@@ -2033,8 +2083,8 @@ function initTransferPicker(prefix, onSelect) {
 
 // ① Nuance-Preserving Transfer — picker + before/after compare slider.
 const picker1 = initTransferPicker('', function (person, makeup) {
-  document.getElementById('transfer-before').src = 'hq_trials/fullface_joint_core_v1/faces/' + person + '/B.png';
-  document.getElementById('transfer-after').src = 'hq_trials/brush_transfer_9x9/' + person + '__from__' + makeup + '.png';
+  document.getElementById('transfer-before').src = 'hq_trials/fullface_joint_core_v1/faces/' + person + '/B_web.png';
+  document.getElementById('transfer-after').src = 'hq_trials/brush_transfer_9x9_web/' + person + '__from__' + makeup + '.png';
 });
 attachCompareSlider(document.getElementById('transfer-result'));
 
@@ -2055,7 +2105,7 @@ if (picker1) {
 function makePaletteCube(mount) {
   if (!mount || !window.THREE || !THREE.OrbitControls) return null;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   mount.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
