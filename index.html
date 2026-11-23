@@ -193,7 +193,7 @@ h2 {
   border: 1px solid var(--line);
   background: var(--line);
   overflow: hidden;
-  --cmp-pos: 15%;
+  --cmp-pos: 35%;
 }
 .transfer-result img {
   position: absolute; inset: 0;
@@ -1623,6 +1623,23 @@ footer a:hover { color: var(--accent); }
   }
 
   const headPicker = document.getElementById('head-picker');
+  const headButtons = {};
+  function selectHead(s) {
+    const g = geos[s];
+    if (!g) return;
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(g.positions, 3));
+    geometry.attributes.position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    if (geometry.attributes.normal) geometry.attributes.normal.needsUpdate = true;
+    setActive(headPicker, headButtons[s]);
+    currentHead = s;
+    hideReveal(); setStrokes(false); setCoverage(false);
+    ensurePair(s, currentLook);
+  }
+  function nextHead() {
+    const i = SAMPLES.indexOf(currentHead);
+    return SAMPLES[(i + 1) % SAMPLES.length];
+  }
   SAMPLES.forEach(function (s) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1632,18 +1649,8 @@ footer a:hover { color: var(--accent); }
     img.src = FACE + s + '/B.png';
     img.alt = s;
     b.appendChild(img);
-    b.addEventListener('click', function () {
-      const g = geos[s];
-      if (!g) return;
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(g.positions, 3));
-      geometry.attributes.position.needsUpdate = true;
-      geometry.computeVertexNormals();
-      if (geometry.attributes.normal) geometry.attributes.normal.needsUpdate = true;
-      setActive(headPicker, b);
-      currentHead = s;
-      hideReveal(); setStrokes(false); setCoverage(false);
-      ensurePair(s, currentLook);
-    });
+    b.addEventListener('click', function () { selectHead(s); });
+    headButtons[s] = b;
     headPicker.appendChild(b);
   });
 
@@ -1877,7 +1884,8 @@ footer a:hover { color: var(--accent); }
       if (p >= 1) {
         revealPlaying = false;
         setProgress(1);
-        setPlayButton('idle');
+        selectHead(nextHead());   // auto-advance the face, then replay
+        playReveal();
       }
     }
     // Pulse the highlighted palette dot (变大 + glow).
@@ -1904,8 +1912,8 @@ footer a:hover { color: var(--accent); }
 // prefix '' → section ①; 'replay-' → section ②. onSelect(person, makeup) fires on change.
 
 // before/after compare slider: drag the vertical divider to peel back the after
-// layer and reveal the before layer underneath. Default = divider at 15% (a thin
-// sliver of "before" peeking on the left).
+// layer and reveal the before layer underneath. Default = divider at 35% (a wider
+// slice of "before" showing on the left).
 function attachCompareSlider(resultEl) {
   resultEl.insertAdjacentHTML('beforeend',
     '<span class="cmp-label before">before</span>' +
@@ -1934,7 +1942,7 @@ function attachCompareSlider(resultEl) {
   divider.addEventListener('pointerup', function () { dragging = false; });
   divider.addEventListener('pointercancel', function () { dragging = false; });
 
-  setPos(15); // thin "before" sliver on the left
+  setPos(35); // wider "before" slice on the left
 }
 
 function initTransferPicker(prefix, onSelect) {
@@ -1943,7 +1951,7 @@ function initTransferPicker(prefix, onSelect) {
   const TRANS = 'hq_trials/brush_transfer_9x9/';
   const foundationRow = document.getElementById(prefix + 'foundation-row');
   const makeupRow = document.getElementById(prefix + 'makeup-row');
-  if (!foundationRow || !makeupRow) return;
+  if (!foundationRow || !makeupRow) return null;
 
   // Shared hover preview: makeup (source) thumbnails only — show a bigger makeup picture.
   let preview = document.querySelector('.thumb-preview');
@@ -2010,17 +2018,37 @@ function initTransferPicker(prefix, onSelect) {
     if (onSelect) onSelect(selFoundation, selMakeup);
   }
 
+  function setSelection(foundation, makeup) {
+    selFoundation = foundation;
+    selMakeup = makeup;
+    refresh();
+  }
+  function getSelection() { return [selFoundation, selMakeup]; }
+
   buildRow(foundationRow, 'foundation');
   buildRow(makeupRow, 'makeup');
   refresh();
+  return { setSelection: setSelection, getSelection: getSelection, SAMPLES: SAMPLES };
 }
 
 // ① Nuance-Preserving Transfer — picker + before/after compare slider.
-initTransferPicker('', function (person, makeup) {
+const picker1 = initTransferPicker('', function (person, makeup) {
   document.getElementById('transfer-before').src = 'hq_trials/fullface_joint_core_v1/faces/' + person + '/B.png';
   document.getElementById('transfer-after').src = 'hq_trials/brush_transfer_9x9/' + person + '__from__' + makeup + '.png';
 });
 attachCompareSlider(document.getElementById('transfer-result'));
+
+// Auto carousel: same person runs through all 9 makeup looks, then next person.
+if (picker1) {
+  const NINE = picker1.SAMPLES;
+  setInterval(function () {
+    const cur = picker1.getSelection();
+    let fi = NINE.indexOf(cur[0]), mi = NINE.indexOf(cur[1]);
+    mi += 1;
+    if (mi >= NINE.length) { mi = 0; fi = (fi + 1) % NINE.length; }
+    picker1.setSelection(NINE[fi], NINE[mi]);
+  }, 3500);
+}
 
 // Small rotatable RGB palette cube (same as the 3D twin's): one dot per unique
 // brush color, plus a pulsing highlight marker for the currently-playing stroke.
