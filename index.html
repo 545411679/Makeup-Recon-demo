@@ -96,6 +96,88 @@ h2 {
   letter-spacing: 0;
   line-height: 1.25;
 }
+/* hoverable code term in titles (e.g. "Brushes" in section 2) */
+.term-wrap { position: relative; display: inline-block; }
+.term {
+  position: relative;
+  display: inline-block;
+  font-family: "Consolas", "Menlo", "Monaco", ui-monospace, monospace;
+  font-size: 0.8em;
+  font-weight: 500;
+  color: var(--accent);
+  background: #f6f1ea;
+  border: 1px solid var(--line);
+  border-bottom-style: dashed;
+  border-radius: 3px;
+  padding: 1px 9px 1px 6px;
+  cursor: help;
+  line-height: 1.25;
+}
+.term::after {
+  content: "";
+  position: absolute;
+  top: -1px; right: -1px;
+  border-style: solid;
+  border-width: 0 8px 8px 0;
+  border-color: transparent #cfc7bb transparent transparent;
+}
+.term-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 11px);
+  width: 300px;
+  transform: translateX(-50%) translateY(4px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease, visibility .18s;
+  background: #1c1b1a;
+  color: #f3efe9;
+  border-radius: 6px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.26);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.term-wrap:hover .term-tooltip,
+.term-wrap:focus-within .term-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+.term-tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%; left: 50%;
+  transform: translateX(-50%);
+  border-style: solid;
+  border-width: 6px 6px 0 6px;
+  border-color: #1c1b1a transparent transparent transparent;
+}
+.term-intro {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.term-intro code {
+  font-family: "Consolas", "Menlo", ui-monospace, monospace;
+  font-size: 0.95em;
+  color: #ffb38a;
+  background: rgba(255,255,255,.09);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+.term-math {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 13px;
+  color: #fff;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.term-math em { font-style: italic; }
+.term-math sub { font-size: 0.72em; }
 .feature p { max-width: 62ch; margin: 0 0 14px; text-wrap: pretty; }
 .feature p:last-of-type { margin-bottom: 0; }
 .subs {
@@ -186,8 +268,98 @@ h2 {
 .thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb-btn:hover { border-color: var(--muted); }
 .thumb-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.result-row { display: flex; align-items: center; gap: 12px; }
+.auto-control { display: flex; align-items: center; gap: 8px; flex: none; }
+.auto-switch {
+  position: relative;
+  width: 40px; height: 22px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--line);
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+  transition: background .18s ease, border-color .18s ease;
+}
+.auto-switch .knob {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.15);
+  transition: transform .18s ease;
+}
+.auto-switch.active { background: var(--accent); border-color: var(--accent); }
+.auto-switch.active .knob { transform: translateX(18px); }
+.auto-label {
+  font-family: "VT323", ui-monospace, monospace;
+  font-size: 13px;
+  color: var(--muted);
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+/* ① grid-compare: two 3×3 transfer grids (makeup-centric + person-centric) */
+.grid-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  margin: 22px 0 4px;
+}
+.grid-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.grid-3x3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.grid-cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--line);
+  --cmp-pos: 25%;
+}
+.grid-cell img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.grid-cell img.after {
+  clip-path: inset(0 0 0 var(--cmp-pos));
+}
+.grid-cell .cmp-divider {
+  position: absolute; top: 0; bottom: 0;
+  left: var(--cmp-pos);
+  width: 12px;
+  margin-left: -6px;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.grid-cell .cmp-divider::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.3);
+}
+@media (max-width: 640px) {
+  .grid-compare { grid-template-columns: 1fr; }
+}
 .transfer-result {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   aspect-ratio: 1 / 1;
   max-width: 320px;
   border: 1px solid var(--line);
@@ -546,6 +718,19 @@ h2 {
   width: 100% !important; height: 100% !important;
   display: block;
 }
+.viewer-caption {
+  position: absolute;
+  left: 8px; right: 8px; bottom: 8px;
+  font-family: "VT323", ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #fff;
+  background: rgba(0, 0, 0, .55);
+  padding: 4px 9px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 3;
+}
 @media (max-width: 820px) {
   .twin-stage { flex-direction: column; width: 100%; margin-left: 0; }
   .palette-mount { flex: none; width: 100%; aspect-ratio: 1 / 1; }
@@ -865,18 +1050,16 @@ footer a:hover { color: var(--accent); }
 
   <section class="feature">
     <h2>Nuance-Preserving Transfer</h2>
-    <div class="demo transfer-picker">
-      <div>
+    <div class="grid-compare">
+      <div class="grid-panel">
+        <span class="thumb-label">the makeup / the style</span>
+        <div class="thumb-row" id="sec1-makeup-row"></div>
+        <div class="grid-3x3" id="sec1-makeup-grid"></div>
+      </div>
+      <div class="grid-panel">
         <span class="thumb-label">the person</span>
-        <div class="thumb-row" id="foundation-row"></div>
-      </div>
-      <div>
-        <span class="thumb-label">the makeup reference / the style</span>
-        <div class="thumb-row" id="makeup-row"></div>
-      </div>
-      <div class="transfer-result" id="transfer-result">
-        <img id="transfer-before" alt="foundation base">
-        <img id="transfer-after" class="after" alt="transferred makeup">
+        <div class="thumb-row" id="sec1-person-row"></div>
+        <div class="grid-3x3" id="sec1-person-grid"></div>
       </div>
     </div>
     <p>We highlight two limitations of prior methods in makeup transfer. First, they are trained on datasets of boldly-colored makeup. Second, they understand makeup as only its prominent color. Both share the same drawback: they sacrifice the subtlety of real makeup, such as the highlights, the shading, the regional tone, and the ratio adjustments of daily makeup — precisely the fundamental elements of makeup.</p>
@@ -888,7 +1071,7 @@ footer a:hover { color: var(--accent); }
   </section>
 
   <section class="feature">
-    <h2>Makeup Solved to Equivalent Brushes <span class="h2-sub">and replay onto any face</span></h2>
+    <h2>Makeup Solved to Equivalent Composition of <span class="term-wrap"><span class="term">Brushes</span><span class="term-tooltip"><span class="term-intro">we define a <code>brush</code> as a primitive for constituting makeup</span><span class="term-math"><em>β</em>(<em>t</em>) = (1−<em>t</em>)²<em>P</em><sub>0</sub> + 2<em>t</em>(1−<em>t</em>)<em>P</em><sub>1</sub> + <em>t</em>²<em>P</em><sub>2</sub></span></span></span> <span class="h2-sub">and replay onto any face</span></h2>
     <div class="transfer-brush">
       <div class="demo transfer-picker">
         <div>
@@ -919,7 +1102,6 @@ footer a:hover { color: var(--accent); }
       <span class="formula"><em>M</em> = (1−<em>p</em>)·<em>B</em> + <em>p</em>·<em>C</em></span>
       <span class="formula"><em>B</em> = 𝒰(<em>M</em>)</span>
       <span class="formula"><em>β</em>(<em>t</em>) = (1−<em>t</em>)²<em>P</em><sub>0</sub> + 2<em>t</em>(1−<em>t</em>)<em>P</em><sub>1</sub> + <em>t</em>²<em>P</em><sub>2</sub></span>
-      <span class="formula"><em>C</em><sub>T</sub> = 𝒲<sub>S→T</sub>(<em>C</em><sub>S</sub>)</span>
     </div>
     <p>A transferred look is still a static image — once applied, it cannot be recolored or edited. We encode the color layer as a brush program, so that a look is not merely transferred but reproduced from that program: it can be recolored, or re-rendered on a new face.</p>
     <div class="subs">
@@ -930,7 +1112,7 @@ footer a:hover { color: var(--accent); }
   </section>
 
   <section class="feature">
-    <h2>Light-weight 3D Twin <span class="h2-sub">and try-on for any makeup</span></h2>
+    <h2>Light-weight 3D Twin <span class="h2-sub">for any person, try-on any makeup</span></h2>
     <div class="twin-grid">
       <figure class="twin-cell">
         <div class="viewer" id="viewer-xmy059"><div class="viewer-fallback">3D</div></div>
@@ -1002,8 +1184,14 @@ footer a:hover { color: var(--accent); }
       <div class="twin-stage">
         <div class="palette-mount" id="palette-mount"><div class="viewer-fallback">palette</div></div>
         <div class="twin-space">
-          <div class="twin-view" id="viewer-playing"><div class="viewer-fallback">3D</div></div>
-          <div class="twin-view" id="viewer-fixed"><div class="viewer-fallback">3D</div></div>
+          <div class="twin-view" id="viewer-fixed">
+            <div class="viewer-fallback">3D</div>
+            <div class="viewer-caption">computation result: algorithm recognize single-color brush strokes that constitute this makeup</div>
+          </div>
+          <div class="twin-view" id="viewer-playing">
+            <div class="viewer-fallback">3D</div>
+            <div class="viewer-caption">using single-color components to reconstruct high-fidelity makeup</div>
+          </div>
         </div>
       </div>
       <div class="thumb-picker">
@@ -1016,7 +1204,7 @@ footer a:hover { color: var(--accent); }
       </div>
       <div class="picker-row" id="stroke-picker"><span class="picker-label">brushes</span></div>
     </div>
-    <p>Every twin shares one canonical UV map, so a look is a texture independent of the head it lands on — one fixed model can wear each look in turn. Toggle <em>brushes</em> to lift the look back into its brush program: each Bézier stroke, recolored from the palette, traced in application order across the surface of the 3D twin.</p>
+    <p>A look on the twin is still just a texture — the strokes that drew it stay hidden. To replay any makeup as it was painted, we built a brush-program layer over the canonical twin: toggle <em>brushes</em> and the look lifts back into its strokes. Each Bézier stroke is recolored from the palette and traced in application order across the 3D surface.</p>
   </section>
 
   <footer>[ contact ]  [ <a href="#">github</a> ]  ·  last updated 2026·11</footer>
@@ -2081,24 +2269,141 @@ function initTransferPicker(prefix, onSelect) {
   return { setSelection: setSelection, getSelection: getSelection, SAMPLES: SAMPLES };
 }
 
-// ① Nuance-Preserving Transfer — picker + before/after compare slider.
-const picker1 = initTransferPicker('', function (person, makeup) {
-  document.getElementById('transfer-before').src = 'hq_trials/fullface_joint_core_v1/faces/' + person + '/B_web.png';
-  document.getElementById('transfer-after').src = 'hq_trials/brush_transfer_9x9_web/' + person + '__from__' + makeup + '.png';
-});
-attachCompareSlider(document.getElementById('transfer-result'));
+// ① Nuance-Preserving Transfer — two 3×3 grids:
+//    left: pick a makeup → 9 persons wearing it; right: pick a person → 9 makeups on them.
+(function () {
+  const SAMPLES = ['157_6', '157_24', '154_1', '157_15', '157_16', '189_1', '189_2', '189_4', '189_5'];
+  const FACE = 'hq_trials/fullface_joint_core_v1/faces/';
+  const TRANS = 'hq_trials/brush_transfer_9x9_web/';
 
-// Auto carousel: same person runs through all 9 makeup looks, then next person.
-if (picker1) {
-  const NINE = picker1.SAMPLES;
-  setInterval(function () {
-    const cur = picker1.getSelection();
-    let fi = NINE.indexOf(cur[0]), mi = NINE.indexOf(cur[1]);
-    mi += 1;
-    if (mi >= NINE.length) { mi = 0; fi = (fi + 1) % NINE.length; }
-    picker1.setSelection(NINE[fi], NINE[mi]);
-  }, 3500);
-}
+  const makeupRow = document.getElementById('sec1-makeup-row');
+  const personRow = document.getElementById('sec1-person-row');
+  const makeupGrid = document.getElementById('sec1-makeup-grid');
+  const personGrid = document.getElementById('sec1-person-grid');
+  if (!makeupRow || !personRow || !makeupGrid || !personGrid) return;
+
+  let selMakeup = SAMPLES[0];
+  let selPerson = SAMPLES[0];
+
+  // shared hover preview: makeup (style) thumbnails only — bigger picture on hover
+  let preview = document.querySelector('.thumb-preview');
+  if (!preview) {
+    preview = document.createElement('div');
+    preview.className = 'thumb-preview';
+    preview.innerHTML = '<img alt="">';
+    document.body.appendChild(preview);
+  }
+  const previewImg = preview.querySelector('img');
+  function movePreview(e) {
+    const pad = 16;
+    const w = preview.offsetWidth || 220;
+    const h = preview.offsetHeight || 220;
+    let x = e.clientX + pad;
+    let y = e.clientY + pad;
+    if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
+    if (y + h > window.innerHeight - 8) y = e.clientY - h - pad;
+    preview.style.left = x + 'px';
+    preview.style.top = y + 'px';
+  }
+
+  function buildRow(row, kind) {
+    SAMPLES.forEach(function (s) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'thumb-btn' + (s === SAMPLES[0] ? ' active' : '');
+      b.dataset.sample = s;
+      b.title = s;
+      const img = document.createElement('img');
+      img.src = FACE + s + '/' + (kind === 'makeup' ? 'joint_thumb.png' : 'B_thumb.png');
+      img.alt = s;
+      b.appendChild(img);
+      b.addEventListener('click', function () {
+        if (kind === 'makeup') selMakeup = s; else selPerson = s;
+        row.querySelectorAll('.thumb-btn').forEach(function (x) {
+          x.classList.toggle('active', x === b);
+        });
+        renderGrids();
+      });
+      if (kind === 'makeup') {
+        b.addEventListener('mouseenter', function (e) {
+          previewImg.src = FACE + s + '/joint_web.png';
+          preview.classList.add('show');
+          movePreview(e);
+        });
+        b.addEventListener('mousemove', movePreview);
+        b.addEventListener('mouseleave', function () { preview.classList.remove('show'); });
+      }
+      row.appendChild(b);
+    });
+  }
+
+  function makeCompareCell(beforeUrl, afterUrl) {
+    const cell = document.createElement('div');
+    cell.className = 'grid-cell';
+    cell.style.setProperty('--cmp-pos', '25%');
+
+    const before = document.createElement('img');
+    before.src = beforeUrl;
+    before.alt = 'before';
+    before.loading = 'lazy';
+    cell.appendChild(before);
+
+    const after = document.createElement('img');
+    after.src = afterUrl;
+    after.alt = 'transfer result';
+    after.className = 'after';
+    after.loading = 'lazy';
+    cell.appendChild(after);
+
+    const divider = document.createElement('div');
+    divider.className = 'cmp-divider';
+    cell.appendChild(divider);
+
+    let dragging = false;
+    function setPos(pct) {
+      cell.style.setProperty('--cmp-pos', Math.max(0, Math.min(100, pct)) + '%');
+    }
+    function posFromEvent(e) {
+      const r = cell.getBoundingClientRect();
+      return ((e.clientX - r.left) / r.width) * 100;
+    }
+    divider.addEventListener('pointerdown', function (e) {
+      dragging = true;
+      e.preventDefault();
+      divider.setPointerCapture(e.pointerId);
+      setPos(posFromEvent(e));
+    });
+    divider.addEventListener('pointermove', function (e) {
+      if (dragging) setPos(posFromEvent(e));
+    });
+    divider.addEventListener('pointerup', function () { dragging = false; });
+    divider.addEventListener('pointercancel', function () { dragging = false; });
+
+    return cell;
+  }
+
+  function fillGrid(grid, pairs) {
+    grid.innerHTML = '';
+    pairs.forEach(function (p) {
+      grid.appendChild(makeCompareCell(p.before, p.after));
+    });
+  }
+
+  function renderGrids() {
+    // left: fixed makeup, 9 persons wearing it
+    fillGrid(makeupGrid, SAMPLES.map(function (p) {
+      return { before: FACE + p + '/B_web.png', after: TRANS + p + '__from__' + selMakeup + '.png' };
+    }));
+    // right: fixed person, 9 makeups on them
+    fillGrid(personGrid, SAMPLES.map(function (m) {
+      return { before: FACE + selPerson + '/B_web.png', after: TRANS + selPerson + '__from__' + m + '.png' };
+    }));
+  }
+
+  buildRow(makeupRow, 'makeup');
+  buildRow(personRow, 'person');
+  renderGrids();
+})();
 
 // Small rotatable RGB palette cube (same as the 3D twin's): one dot per unique
 // brush color, plus a pulsing highlight marker for the currently-playing stroke.
@@ -2519,6 +2824,19 @@ document.addEventListener('DOMContentLoaded', function () {
     clearTimeout(sayT);
     sayT = setTimeout(function () { sayEl.classList.remove('show'); }, 2600);
   }
+  function sayText(txt, ms) {
+    sayEl.textContent = txt;
+    sayEl.classList.add('show');
+    clearTimeout(sayT);
+    sayT = setTimeout(function () { sayEl.classList.remove('show'); }, ms);
+  }
+  // Refresh greeting: fires after the onboarding tour is dismissed (done or skip).
+  window.kevinGreet = function () {
+    const GREET = "Hey visitor. the 3D assets are a bit chunky, plz give 'em a sec to load.";
+    sayText(GREET, 6500);
+    setTimeout(function () { sayText(GREET, 5200); }, 7600);
+    setTimeout(function () { sayText(GREET, 4800); }, 14200);
+  };
   function setFace(f) { faceState = f; face.className = 'kevin__face' + (f ? ' kevin__face--' + f : ''); }
 
   function scheduleBlink() {
@@ -2817,7 +3135,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  function hide() { tour.hidden = true; }
+  function hide() {
+    tour.hidden = true;
+    if (window.kevinGreet) window.kevinGreet();
+  }
   function show() { tour.hidden = false; i = 0; showStep(); }
 
   nextBtn.addEventListener('click', function () { if (i >= STEPS.length - 1) { hide(); return; } i++; showStep(); });
